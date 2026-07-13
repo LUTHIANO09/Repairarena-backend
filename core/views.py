@@ -218,16 +218,45 @@ def create_artisan_profile(request):
 
 @api_view(["GET", "PUT"])
 def artisan_profile(request):
-    """Get or update the logged-in artisan's own profile."""
+    """Get or update the logged-in artisan's own profile. Every change is logged."""
     profile = get_object_or_404(ArtisanProfile, user=request.user)
+
     if request.method == "GET":
         return Response(ArtisanProfileSerializer(profile).data)
+
+    # PUT — update profile and log every changed field
     serializer = ArtisanRegistrationSerializer(profile, data=request.data, partial=True)
     if serializer.is_valid():
-        serializer.save()
-        return Response({"message": "Profile updated.", "profile": serializer.data})
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        # Get IP address
+        ip = request.META.get("HTTP_X_FORWARDED_FOR")
+        if ip:
+            ip = ip.split(",")[0]
+        else:
+            ip = request.META.get("REMOTE_ADDR")
 
+        # Track which fields changed before saving
+        tracked_fields = ["bio", "years_of_experience", "bank_name", "bank_account_number", "bank_code"]
+        for field in tracked_fields:
+            if field in serializer.validated_data:
+                old_val = str(getattr(profile, field) or "")
+                new_val = str(serializer.validated_data[field] or "")
+                if old_val != new_val:
+                    from .models import ArtisanProfileEditHistory
+                    ArtisanProfileEditHistory.objects.create(
+                        artisan=profile,
+                        edited_by=request.user,
+                        field_name=field,
+                        old_value=old_val,
+                        new_value=new_val,
+                        ip_address=ip,
+                    )
+
+        serializer.save()
+        return Response({
+            "message": "Profile updated successfully.",
+            "profile": ArtisanProfileSerializer(profile).data
+        })
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
@@ -636,5 +665,31 @@ def confirm_portfolio_photo(request, job_pk):
     return Response({
         "message": "Photo confirmed. It is now live on the artisan's portfolio."
     })
+
+@api_view(["POST"])
+def update_artisan_categories(request):
+    """Artisan updates their trade categories."""
+    profile = get_object_or_404(ArtisanProfile, user=request.user)
+    category_ids = request.data.get("category_ids", [])
+
+    old_cats = list(profile.categories.values_list("name", flat=True))
+    profile.categories.set(category_ids)
+    new_cats = list(profile.categories.values_list("name", flat=True))
+
+    # Log the change
+    ip = request.META.get("REMOTE_ADDR")
+    from .models import ArtisanProfileEditHistory
+    ArtisanProfileEditHistory.objects.create(
+        artisan=profile,
+        edited_by=request.user,
+        field_name="categories",
+        old_value=", ".join(old_cats),
+        new_value=", ".join(new_cats),
+        ip_address=ip,
+    )
+
+    return Response({"message": "Categories updated successfully."})
+
+    
 
     

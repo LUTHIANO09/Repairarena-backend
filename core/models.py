@@ -514,3 +514,36 @@ class Dispute(models.Model):
 
     def __str__(self):
         return f"Dispute on Job #{self.job_id} ({self.status})"
+
+
+# ---------------------------------------------------------------------------
+# 14. ARTISAN PROFILE EDIT HISTORY
+# ---------------------------------------------------------------------------
+
+class ArtisanProfileEditHistory(models.Model):
+    """
+    Records every time an Artisan edits their profile.
+    Admin can see the full history of changes per Artisan.
+    """
+    artisan      = models.ForeignKey(
+        ArtisanProfile, on_delete=models.CASCADE,
+        related_name="edit_history"
+    )
+    edited_at    = models.DateTimeField(auto_now_add=True)
+    edited_by    = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, related_name="profile_edits"
+    )
+    # Snapshot of what changed
+    field_name   = models.CharField(max_length=100)
+    old_value    = models.TextField(blank=True, null=True)
+    new_value    = models.TextField(blank=True, null=True)
+    ip_address   = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-edited_at"]
+        verbose_name = "Profile Edit"
+        verbose_name_plural = "Profile Edit History"
+
+    def __str__(self):
+        return f"{self.artisan.user.username} changed {self.field_name} at {self.edited_at:%Y-%m-%d %H:%M}"

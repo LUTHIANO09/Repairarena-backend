@@ -47,4 +47,8 @@ urlpatterns = [
     path("active-jobs/<int:job_pk>/review/",          views.submit_review,          name="submit-review"),
     path("active-jobs/<int:job_pk>/after-photo/",     views.upload_after_photo,     name="upload-after-photo"),
     path("active-jobs/<int:job_pk>/confirm-photo/",   views.confirm_portfolio_photo,name="confirm-portfolio-photo"),
+
+    #-- update categories 
+    path("profile/artisan/categories/", views.update_artisan_categories, name="update-artisan-categories"),
+    
 ]

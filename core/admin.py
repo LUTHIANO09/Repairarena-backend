@@ -7,6 +7,7 @@ from .models import (
     Quote, Job, Payment, Review,
     PortfolioItem, Dispute,
     TermsAndConditions, UserAgreement,
+    ArtisanProfileEditHistory,
 )
 
 
@@ -124,3 +125,17 @@ class TermsAdmin(admin.ModelAdmin):
 @admin.register(UserAgreement)
 class UserAgreementAdmin(admin.ModelAdmin):
     list_display  = ("user", "terms", "agreed_at", "ip_address")
+
+# --- PROFILE EDIT HISTORY ---
+@admin.register(ArtisanProfileEditHistory)
+class ArtisanProfileEditHistoryAdmin(admin.ModelAdmin):
+    list_display  = ("artisan", "field_name", "old_value", "new_value", "edited_at", "ip_address")
+    list_filter   = ("field_name",)
+    search_fields = ("artisan__user__username", "field_name")
+    readonly_fields = ("artisan", "edited_by", "field_name", "old_value", "new_value", "edited_at", "ip_address")
+
+    def has_add_permission(self, request):
+        return False  # history is auto-generated, never manually added
+
+    def has_delete_permission(self, request, obj=None):
+        return False  # history cannot be deleted
