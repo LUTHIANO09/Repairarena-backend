@@ -50,5 +50,8 @@ urlpatterns = [
 
     #-- update categories 
     path("profile/artisan/categories/", views.update_artisan_categories, name="update-artisan-categories"),
+
+    path("auth/request-password-reset/", views.request_password_reset, name="request-password-reset"),
+    path("auth/reset-password/<str:uid>/<str:token>/", views.reset_password, name="reset-password"),
     
 ]

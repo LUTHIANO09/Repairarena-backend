@@ -100,3 +100,14 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Paystack secret key (from your .env file)
 PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY', default='')
+
+# Email settings — using console backend for development
+# Switch to SMTP in production
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL = 'RepairArenaNG <noreply@repairarenang.com>'
+FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5174')
